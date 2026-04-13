@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="نظام إدارة مبيعات كروت الشبكة - محاسبة شاملة تعمل بدون إنترنت">
+  <meta name="theme-color" content="#6366f1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="كروت الشبكة">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <title>نظام كروت الشبكة</title>
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+
+  <!-- ===== شاشة تسجيل الدخول ===== -->
+  <div id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="login-icon">📱</div>
+      <h1 class="login-title">نظام كروت الشبكة</h1>
+      <p class="login-subtitle">إدارة المبيعات والمحاسبة</p>
+      
+      <div class="form-group" style="margin-top: 24px;">
+        <label class="form-label" style="color: var(--text-secondary);">كلمة المرور</label>
+        <input type="password" class="form-control" id="loginPassword" 
+               placeholder="أدخل كلمة المرور" 
+               onkeydown="if(event.key==='Enter')attemptLogin()"
+               inputmode="numeric"
+               autocomplete="current-password">
+      </div>
+      <div id="loginError" style="color: var(--danger); font-size: 0.85rem; min-height: 20px; margin-bottom: 8px; text-align: center;"></div>
+      <button class="btn btn-primary btn-block" onclick="attemptLogin()" style="padding: 14px; font-size: 1rem;">
+        🔓 دخول
+      </button>
+      <p style="text-align: center; margin-top: 16px; font-size: 0.75rem; color: var(--text-muted);">
+        كلمة المرور الافتراضية: 1234
+      </p>
+    </div>
+  </div>
+
+  <!-- ===== حاوية التطبيق الرئيسية ===== -->
+  <div id="appContainer" style="display: none;">
+
+    <!-- ===== Header ===== -->
+    <header class="app-header">
+      <div class="header-title" id="headerTitle">
+        <span class="icon">📱</span>
+        نظام كروت الشبكة
+      </div>
+    </header>
+
+    <!-- ===== المحتوى الرئيسي ===== -->
+    <main class="app-content">
+
+      <!-- ===== الرئيسية (Dashboard) ===== -->
+      <div class="section active" id="section-dashboard">
+        <div class="section-header">
+          <h1 class="section-title">🏠 لوحة التحكم</h1>
+          <p class="section-subtitle">نظرة عامة على أعمالك | العملة: ريال يمني</p>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card sales" onclick="navigateTo('summary')">
+            <div class="stat-icon">🛒</div>
+            <div class="stat-value" id="dashSales">0 ر.ي</div>
+            <div class="stat-label">إجمالي المبيعات</div>
+          </div>
+          <div class="stat-card payments" onclick="navigateTo('payments')">
+            <div class="stat-icon">💰</div>
+            <div class="stat-value" id="dashPayments">0 ر.ي</div>
+            <div class="stat-label">المدفوعات</div>
+          </div>
+          <div class="stat-card expenses" onclick="navigateTo('expenses')">
+            <div class="stat-icon">💸</div>
+            <div class="stat-value" id="dashExpenses">0 ر.ي</div>
+            <div class="stat-label">المصروفات</div>
+          </div>
+          <div class="stat-card profit" id="dashProfitCard" onclick="navigateTo('summary')">
+            <div class="stat-icon">📈</div>
+            <div class="stat-value" id="dashProfit">0 ر.ي</div>
+            <div class="stat-label">صافي الربح</div>
+          </div>
+        </div>
+
+        <div class="quick-actions">
+          <button class="quick-btn" onclick="navigateTo('sales')">
+            <span class="icon">🛒</span>
+            <span class="label">بيع جديد</span>
+          </button>
+          <button class="quick-btn" onclick="navigateTo('payments')">
+            <span class="icon">💰</span>
+            <span class="label">تسجيل دفعة</span>
+          </button>
+          <button class="quick-btn" onclick="navigateTo('customers')">
+            <span class="icon">👤</span>
+            <span class="label">كشف حساب</span>
+          </button>
+          <button class="quick-btn" onclick="navigateTo('custody')">
+            <span class="icon">📦</span>
+            <span class="label">العهدة</span>
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">📋 آخر العمليات</span>
+          </div>
+          <div id="recentActivity">
+            <div class="empty-state">
+              <div class="icon">📋</div>
+              <div class="text">جارٍ التحميل...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== إدخال المبيعات ===== -->
+      <div class="section" id="section-sales">
+        <div class="section-header">
+          <h1 class="section-title">🛒 إدخال مبيعات</h1>
+          <p class="section-subtitle">تسجيل عملية بيع جديدة</p>
+        </div>
+
+        <div class="date-display">
+          <span class="icon">📅</span>
+          <span id="saleDate">-</span>
+        </div>
+
+        <div class="card">
+          <div class="form-group">
+            <label class="form-label">اسم العميل</label>
+            <select class="form-control" id="saleCustomer">
+              <option value="">-- اختر العميل --</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="saleItemsList"></div>
+
+        <button class="btn btn-outline btn-block" onclick="addSaleItem()" style="margin-bottom: 16px;">
+          ➕ إضافة صنف آخر
+        </button>
+
+        <div class="grand-total">
+          <span class="label">الإجمالي الكلي</span>
+          <span class="value" id="saleGrandTotal">0</span>
+        </div>
+
+        <button class="btn btn-success btn-block" onclick="saveSale()" style="margin-top: 16px; padding: 16px;">
+          ✅ حفظ وترحيل المبيعات
+        </button>
+      </div>
+
+      <!-- ===== المدفوعات ===== -->
+      <div class="section" id="section-payments">
+        <div class="section-header">
+          <h1 class="section-title">💰 المدفوعات</h1>
+          <p class="section-subtitle">تسجيل مدفوعات العملاء</p>
+        </div>
+
+        <div class="date-display">
+          <span class="icon">📅</span>
+          <span id="paymentDate">-</span>
+        </div>
+
+        <div class="card">
+          <div class="form-group">
+            <label class="form-label">العميل</label>
+            <select class="form-control" id="paymentCustomer">
+              <option value="">-- اختر العميل --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">المبلغ (ر.ي)</label>
+            <input type="number" class="form-control" id="paymentAmount" placeholder="أدخل المبلغ بالريال" inputmode="numeric">
+          </div>
+          <div class="form-group">
+            <label class="form-label">ملاحظة (اختياري)</label>
+            <input type="text" class="form-control" id="paymentNote" placeholder="ملاحظة">
+          </div>
+          <button class="btn btn-success btn-block" onclick="savePayment()">
+            ✅ تسجيل الدفعة
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">📋 سجل المدفوعات</span>
+          </div>
+          <div id="paymentsList"></div>
+        </div>
+      </div>
+
+      <!-- ===== كشف حساب العميل ===== -->
+      <div class="section" id="section-customers">
+        <div class="section-header">
+          <h1 class="section-title">👤 كشف حساب</h1>
+          <p class="section-subtitle">عرض تفاصيل حساب العميل</p>
+        </div>
+
+        <div class="card">
+          <div class="form-group">
+            <label class="form-label">اختر العميل</label>
+            <select class="form-control" id="statementCustomer" onchange="loadCustomerStatement()">
+              <option value="">-- اختر العميل --</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="customerStatement"></div>
+      </div>
+
+      <!-- ===== أرصدة العهدة ===== -->
+      <div class="section" id="section-custody">
+        <div class="section-header">
+          <h1 class="section-title">📦 أرصدة العهدة</h1>
+          <p class="section-subtitle">تتبع كميات الكروت عند كل عميل</p>
+        </div>
+
+        <div class="card" style="padding: 12px;">
+          <div style="display: flex; gap: 10px;">
+            <select class="form-control" id="custodyCustomer" onchange="loadCustodyData()" style="flex: 1;">
+              <option value="">-- جميع العملاء --</option>
+            </select>
+            <button class="btn btn-primary btn-sm" onclick="openAddCustodyModal()">➕ إضافة</button>
+          </div>
+        </div>
+
+        <div id="custodyList"></div>
+      </div>
+
+      <!-- ===== المصروفات ===== -->
+      <div class="section" id="section-expenses">
+        <div class="section-header">
+          <h1 class="section-title">💸 المصروفات</h1>
+          <p class="section-subtitle">تسجيل المصروفات التشغيلية</p>
+        </div>
+
+        <div class="date-display">
+          <span class="icon">📅</span>
+          <span id="expenseDate">-</span>
+        </div>
+
+        <div class="card">
+          <div class="form-group">
+            <label class="form-label">نوع المصروف</label>
+            <select class="form-control" id="expenseCategory">
+              <option value="">-- اختر النوع --</option>
+              <option value="عمال">عمال</option>
+              <option value="إيجار">إيجار</option>
+              <option value="كهرباء">كهرباء</option>
+              <option value="مواصلات">مواصلات</option>
+              <option value="صيانة">صيانة</option>
+              <option value="أخرى">أخرى</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">المبلغ (ر.ي)</label>
+            <input type="number" class="form-control" id="expenseAmount" placeholder="أدخل المبلغ بالريال" inputmode="numeric">
+          </div>
+          <div class="form-group">
+            <label class="form-label">الوصف (اختياري)</label>
+            <input type="text" class="form-control" id="expenseDesc" placeholder="وصف المصروف">
+          </div>
+          <button class="btn btn-primary btn-block" onclick="saveExpense()">
+            ✅ تسجيل المصروف
+          </button>
+        </div>
+
+        <div id="expensesList"></div>
+      </div>
+
+      <!-- ===== مدفوعات الموردين ===== -->
+      <div class="section" id="section-suppliers">
+        <div class="section-header">
+          <h1 class="section-title">🏭 مدفوعات الموردين</h1>
+          <p class="section-subtitle">تسجيل المدفوعات للموردين</p>
+        </div>
+
+        <div class="date-display">
+          <span class="icon">📅</span>
+          <span id="supplierDate">-</span>
+        </div>
+
+        <div class="card">
+          <div class="form-group">
+            <label class="form-label">اسم المورد</label>
+            <input type="text" class="form-control" id="supplierName" placeholder="أدخل اسم المورد">
+          </div>
+          <div class="form-group">
+            <label class="form-label">المبلغ (ر.ي)</label>
+            <input type="number" class="form-control" id="supplierAmount" placeholder="أدخل المبلغ بالريال" inputmode="numeric">
+          </div>
+          <div class="form-group">
+            <label class="form-label">الوصف (اختياري)</label>
+            <input type="text" class="form-control" id="supplierDesc" placeholder="وصف">
+          </div>
+          <button class="btn btn-primary btn-block" onclick="saveSupplierPayment()">
+            ✅ تسجيل المدفوعة
+          </button>
+        </div>
+
+        <div id="suppliersList"></div>
+      </div>
+
+      <!-- ===== المكافآت ===== -->
+      <div class="section" id="section-rewards">
+        <div class="section-header">
+          <h1 class="section-title">🎁 المكافآت</h1>
+          <p class="section-subtitle">سجل الكروت المجانية الممنوحة</p>
+        </div>
+
+        <div class="card" style="margin-bottom: 16px; background: rgba(99, 102, 241, 0.05); border-color: var(--border-color);">
+          <p style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.8;">
+            📌 <strong>قاعدة المكافآت:</strong><br>
+            • عهدة 60 كرت فأكثر ← مكافأة <span class="badge badge-info">كرت فئة 300</span><br>
+            • عهدة أقل من 60 ← مكافأة <span class="badge badge-warning">كرت فئة 200</span>
+          </p>
+        </div>
+
+        <button class="btn btn-primary btn-block" onclick="openAddRewardModal()" style="margin-bottom: 16px;">
+          🎁 إضافة مكافأة يدوية
+        </button>
+
+        <div id="rewardsList"></div>
+      </div>
+
+      <!-- ===== الملخص المالي ===== -->
+      <div class="section" id="section-summary">
+        <div class="section-header">
+          <h1 class="section-title">📊 الملخص المالي</h1>
+          <p class="section-subtitle">نظرة شاملة على الوضع المالي</p>
+        </div>
+
+        <div id="summaryContent">
+          <div class="empty-state">
+            <div class="spinner"></div>
+            <div class="text" style="margin-top: 12px;">جارٍ التحميل...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== الإعدادات ===== -->
+      <div class="section" id="section-settings">
+        <div class="section-header">
+          <h1 class="section-title">⚙️ الإعدادات</h1>
+          <p class="section-subtitle">إدارة النظام والبيانات</p>
+        </div>
+
+        <!-- كلمة المرور -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🔒 كلمة المرور</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">كلمة المرور الحالية</label>
+            <input type="text" class="form-control" id="settingsPassword" placeholder="كلمة المرور">
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="savePassword()">
+            💾 حفظ كلمة المرور
+          </button>
+        </div>
+
+        <!-- التصدير -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">📊 تصدير التقارير</span>
+          </div>
+          <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 16px;">
+            تصدير البيانات بصيغ مختلفة
+          </p>
+          <div class="backup-actions">
+            <button class="btn btn-success btn-sm" onclick="exportExcel()">
+              📊 تصدير Excel
+            </button>
+            <button class="btn btn-primary btn-sm" onclick="exportPDF()">
+              🖨️ طباعة / PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- النسخ الاحتياطي -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">💾 النسخ الاحتياطي</span>
+          </div>
+          <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 16px;">
+            تصدير واستيراد جميع البيانات كملف JSON
+          </p>
+          <div class="backup-actions">
+            <button class="btn btn-success btn-sm" onclick="exportData()">
+              📥 تصدير نسخة
+            </button>
+            <button class="btn btn-primary btn-sm" onclick="importData()">
+              📤 استيراد نسخة
+            </button>
+          </div>
+        </div>
+
+        <!-- تسجيل الخروج -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🚪 تسجيل الخروج</span>
+          </div>
+          <button class="btn btn-outline btn-block" onclick="logout()">
+            🔒 تسجيل الخروج
+          </button>
+        </div>
+
+        <!-- إعادة تعيين -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🗑️ إعادة تعيين</span>
+          </div>
+          <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 16px;">
+            ⚠️ حذف جميع البيانات وإعادة تحميل البيانات الأولية
+          </p>
+          <button class="btn btn-danger btn-sm" onclick="resetData()">
+            ⚠️ إعادة تعيين البيانات
+          </button>
+        </div>
+
+        <!-- عن النظام -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">ℹ️ عن النظام</span>
+          </div>
+          <div style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.8;">
+            <p>📱 نظام إدارة مبيعات كروت الشبكة</p>
+            <p>💰 العملة: ريال يمني (ر.ي)</p>
+            <p>📦 الإصدار: 1.0.0</p>
+            <p>🌐 يعمل بدون إنترنت (PWA)</p>
+            <p style="margin-top: 8px; color: var(--text-muted);">البيانات مخزنة محلياً على جهازك</p>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- ===== الشريط التنقلي السفلي ===== -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-section="dashboard" onclick="navigateTo('dashboard')">
+        <span class="nav-icon">🏠</span>
+        <span class="nav-label">الرئيسية</span>
+      </button>
+      <button class="nav-item" data-section="sales" onclick="navigateTo('sales')">
+        <span class="nav-icon">🛒</span>
+        <span class="nav-label">بيع</span>
+      </button>
+      <button class="nav-item" data-section="payments" onclick="navigateTo('payments')">
+        <span class="nav-icon">💰</span>
+        <span class="nav-label">دفعة</span>
+      </button>
+      <button class="nav-item" data-section="customers" onclick="navigateTo('customers')">
+        <span class="nav-icon">👤</span>
+        <span class="nav-label">حسابات</span>
+      </button>
+      <button class="nav-item" onclick="toggleMoreMenu()">
+        <span class="nav-icon">☰</span>
+        <span class="nav-label">المزيد</span>
+      </button>
+    </nav>
+
+    <!-- ===== القائمة الإضافية ===== -->
+    <div class="more-overlay" id="moreOverlay" onclick="hideMoreMenu()"></div>
+    <div class="more-menu" id="moreMenu">
+      <div class="more-menu-items">
+        <button class="more-menu-item" onclick="navigateTo('custody')">
+          <span class="icon">📦</span>
+          <span class="label">العهدة</span>
+        </button>
+        <button class="more-menu-item" onclick="navigateTo('expenses')">
+          <span class="icon">💸</span>
+          <span class="label">المصروفات</span>
+        </button>
+        <button class="more-menu-item" onclick="navigateTo('suppliers')">
+          <span class="icon">🏭</span>
+          <span class="label">الموردين</span>
+        </button>
+        <button class="more-menu-item" onclick="navigateTo('rewards')">
+          <span class="icon">🎁</span>
+          <span class="label">المكافآت</span>
+        </button>
+        <button class="more-menu-item" onclick="navigateTo('summary')">
+          <span class="icon">📊</span>
+          <span class="label">الملخص</span>
+        </button>
+        <button class="more-menu-item" onclick="navigateTo('settings')">
+          <span class="icon">⚙️</span>
+          <span class="label">الإعدادات</span>
+        </button>
+      </div>
+    </div>
+
+  </div><!-- /appContainer -->
+
+  <!-- ===== نافذة المكافأة التلقائية ===== -->
+  <div class="modal-overlay" id="rewardModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">🎁 منح مكافأة</span>
+        <button class="modal-close" onclick="cancelReward()">✕</button>
+      </div>
+      <div class="modal-body" id="rewardModalBody"></div>
+      <input type="hidden" id="rewardModalCustomer">
+      <div class="modal-footer">
+        <button class="btn btn-success" onclick="confirmReward()">✅ نعم، منح كرت</button>
+        <button class="btn btn-outline" onclick="cancelReward()">❌ لا</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== نافذة إضافة عهدة ===== -->
+  <div class="modal-overlay" id="addCustodyModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">📦 إضافة عهدة جديدة</span>
+        <button class="modal-close" onclick="document.getElementById('addCustodyModal').classList.remove('show')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">العميل</label>
+          <select class="form-control" id="newCustodyCustomer">
+            <option value="">-- اختر العميل --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">الصنف</label>
+          <select class="form-control" id="newCustodyProduct">
+            <option value="">-- اختر الصنف --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">الكمية</label>
+          <input type="number" class="form-control" id="newCustodyQty" placeholder="الكمية" min="1" inputmode="numeric">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-success" onclick="addNewCustody()">✅ إضافة</button>
+        <button class="btn btn-outline" onclick="document.getElementById('addCustodyModal').classList.remove('show')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== نافذة إضافة مكافأة يدوية ===== -->
+  <div class="modal-overlay" id="addRewardModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">🎁 إضافة مكافأة</span>
+        <button class="modal-close" onclick="document.getElementById('addRewardModal').classList.remove('show')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">العميل</label>
+          <select class="form-control" id="manualRewardCustomer">
+            <option value="">-- اختر العميل --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">الصنف</label>
+          <select class="form-control" id="manualRewardProduct">
+            <option value="">-- اختر الصنف --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">الكمية</label>
+          <input type="number" class="form-control" id="manualRewardQty" value="1" min="1" inputmode="numeric">
+        </div>
+        <div class="form-group">
+          <label class="form-label">السبب (اختياري)</label>
+          <input type="text" class="form-control" id="manualRewardReason" placeholder="سبب المكافأة">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-success" onclick="addManualReward()">✅ تسجيل</button>
+        <button class="btn btn-outline" onclick="document.getElementById('addRewardModal').classList.remove('show')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== JavaScript ===== -->
+  <script src="./js/db.js"></script>
+  <script src="./js/data.js"></script>
+  <script src="./js/sales.js"></script>
+  <script src="./js/payments.js"></script>
+  <script src="./js/customers.js"></script>
+  <script src="./js/custody.js"></script>
+  <script src="./js/expenses.js"></script>
+  <script src="./js/suppliers.js"></script>
+  <script src="./js/rewards.js"></script>
+  <script src="./js/summary.js"></script>
+  <script src="./js/app.js"></script>
+
+</body>
+</html>
